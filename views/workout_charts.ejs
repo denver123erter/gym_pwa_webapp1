@@ -1,0 +1,167 @@
+<%- include('partials/header') %>
+
+<div class="mb-6 flex items-center justify-between">
+  <div>
+    <a href="/dashboard" class="text-xs text-slate-400 hover:text-emerald-400 transition flex items-center space-x-1 mb-2">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Back to Dashboard</span>
+    </a>
+    <h1 class="text-3xl font-extrabold text-white tracking-tight">
+      <%= isTrainer ? `Workout Plan: ${clientUser.full_name}` : 'My Workout Chart' %>
+    </h1>
+    <p class="text-sm text-slate-400 mt-0.5">
+      <%= isTrainer ? `Add or remove exercises for ${clientUser.full_name}.` : `Personalized regimen curated by coach ${trainerName}.` %>
+    </p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+  <% if (isTrainer) { %>
+    <!-- Trainer Panel: Add Exercise Form -->
+    <div class="lg:col-span-1">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl sticky top-20">
+        <div class="flex items-center space-x-2.5 mb-4">
+          <div class="p-2 bg-blue-500/10 rounded-lg text-blue-400">
+            <i class="fa-solid fa-circle-plus text-lg"></i>
+          </div>
+          <h2 class="text-xl font-bold text-white">Add Exercise</h2>
+        </div>
+
+        <form action="/trainer/client/<%= clientUser.id %>/workout/add" method="POST" class="space-y-4">
+          <div>
+            <label for="day_of_week" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Day of Week</label>
+            <select name="day_of_week" id="day_of_week" required
+              class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="exercise_name" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Exercise Name</label>
+            <input type="text" name="exercise_name" id="exercise_name" required placeholder="e.g. Barbell Bench Press"
+              class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label for="sets" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Sets</label>
+              <input type="text" name="sets" id="sets" placeholder="e.g. 4"
+                class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label for="reps" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Reps</label>
+              <input type="text" name="reps" id="reps" placeholder="e.g. 8-12"
+                class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label for="weight" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Weight</label>
+              <input type="text" name="weight" id="weight" placeholder="e.g. 185 lbs"
+                class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <div>
+            <label for="notes" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Coach Notes</label>
+            <textarea name="notes" id="notes" rows="3" placeholder="e.g. Explode on the way up, control negative for 3s."
+              class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          </div>
+
+          <button type="submit"
+            class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg text-sm transition-all shadow-md">
+            Assign Exercise
+          </button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Routine Display (Grouped by Day of Week) -->
+  <div class="<%= isTrainer ? 'lg:col-span-2' : 'lg:col-span-3' %>">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl h-full">
+      <div class="flex items-center space-x-2.5 mb-6">
+        <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-400">
+          <i class="fa-solid fa-list-check text-lg"></i>
+        </div>
+        <h2 class="text-xl font-bold text-white">Exercises List</h2>
+      </div>
+
+      <% if (workouts.length === 0) { %>
+        <div class="flex flex-col items-center justify-center py-20 border border-dashed border-slate-800 rounded-xl">
+          <div class="text-slate-700 text-5xl mb-4"><i class="fa-solid fa-dumbbell"></i></div>
+          <p class="text-slate-400 font-medium">No exercises assigned yet.</p>
+          <p class="text-xs text-slate-500 mt-1">
+            <%= isTrainer ? 'Use the panel to assign workouts for this client.' : 'Your coach has not assigned exercises yet. Contact them in the chat room!' %>
+          </p>
+        </div>
+      <% } else { %>
+        <!-- Group exercises by day of week in EJS -->
+        <% 
+          const daysOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+          for (const day of daysOrder) {
+            const dayWorkouts = workouts.filter(w => w.day_of_week === day);
+            if (dayWorkouts.length > 0) {
+        %>
+          <div class="mb-6 last:mb-0">
+            <!-- Day header -->
+            <div class="flex items-center space-x-2 bg-slate-950 px-4 py-2 rounded-t-xl border-t border-x border-slate-800">
+              <span class="h-2 w-2 rounded-full bg-blue-500"></span>
+              <h3 class="font-bold text-white text-sm uppercase tracking-wider"><%= day %></h3>
+              <span class="text-[11px] text-slate-500 font-medium">(<%= dayWorkouts.length %> exercises)</span>
+            </div>
+
+            <!-- Table of exercises for that day -->
+            <div class="overflow-x-auto border border-slate-800 rounded-b-xl bg-slate-950/40">
+              <table class="min-w-full divide-y divide-slate-800 text-left text-sm text-slate-300">
+                <thead class="bg-slate-950 text-xs text-slate-400 uppercase font-semibold">
+                  <tr>
+                    <th scope="col" class="px-4 py-3">Exercise Name</th>
+                    <th scope="col" class="px-4 py-3 text-center">Sets</th>
+                    <th scope="col" class="px-4 py-3 text-center">Reps</th>
+                    <th scope="col" class="px-4 py-3 text-center">Weight</th>
+                    <th scope="col" class="px-4 py-3">Coach Notes</th>
+                    <% if (isTrainer) { %>
+                      <th scope="col" class="px-4 py-3 text-center">Action</th>
+                    <% } %>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                  <% for (const workout of dayWorkouts) { %>
+                    <tr class="hover:bg-slate-900/40">
+                      <td class="px-4 py-3.5 font-semibold text-white"><%= workout.exercise_name %></td>
+                      <td class="px-4 py-3.5 text-center"><%= workout.sets || '—' %></td>
+                      <td class="px-4 py-3.5 text-center"><%= workout.reps || '—' %></td>
+                      <td class="px-4 py-3.5 text-center font-mono text-xs text-blue-400"><%= workout.weight || '—' %></td>
+                      <td class="px-4 py-3.5 text-xs text-slate-400 italic max-w-xs truncate" title="<%= workout.notes %>">
+                        <%= workout.notes || 'No custom notes.' %>
+                      </td>
+                      <% if (isTrainer) { %>
+                        <td class="px-4 py-3.5 text-center">
+                          <form action="/trainer/client/<%= clientUser.id %>/workout/delete/<%= workout.id %>" method="POST" class="inline" onsubmit="return confirm('Remove this exercise?');">
+                            <button type="submit" class="text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 p-1.5 rounded transition">
+                              <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                          </form>
+                        </td>
+                      <% } %>
+                    </tr>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% 
+            }
+          }
+        %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

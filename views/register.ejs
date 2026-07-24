@@ -1,0 +1,70 @@
+<%- include('partials/header') %>
+
+<div class="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-xl p-8 shadow-2xl mt-8">
+  <div class="text-center mb-8">
+    <h2 class="text-3xl font-extrabold text-white tracking-tight">Create Account</h2>
+    <p class="text-sm text-slate-400 mt-2">Join ApexGym to start your fitness journey</p>
+  </div>
+
+  <form action="/register" method="POST" class="space-y-5">
+    <div>
+      <label for="full_name" class="block text-sm font-medium text-slate-300">Full Name</label>
+      <div class="mt-1 relative rounded-md shadow-sm">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <i class="fa-solid fa-signature text-slate-500"></i>
+        </div>
+        <input type="text" name="full_name" id="full_name" required
+          class="block w-full pl-10 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm"
+          placeholder="e.g. John Doe">
+      </div>
+    </div>
+
+    <div>
+      <label for="username" class="block text-sm font-medium text-slate-300">Username (Trainer/Client UserID)</label>
+      <div class="mt-1 relative rounded-md shadow-sm">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <i class="fa-solid fa-user-plus text-slate-500"></i>
+        </div>
+        <input type="text" name="username" id="username" required
+          class="block w-full pl-10 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm"
+          placeholder="e.g. johndoe12">
+      </div>
+      <p class="text-[11px] text-slate-500 mt-1">This will be used as your search ID by your trainer.</p>
+    </div>
+
+    <div>
+      <label for="role" class="block text-sm font-medium text-slate-300">Register As</label>
+      <div class="mt-1 relative">
+        <select name="role" id="role" required
+          class="block w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm cursor-pointer">
+          <option value="client">Client (I want to get fit)</option>
+          <option value="trainer">Trainer (I coach clients)</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label for="password" class="block text-sm font-medium text-slate-300">Password</label>
+      <div class="mt-1 relative rounded-md shadow-sm">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <i class="fa-solid fa-lock text-slate-500"></i>
+        </div>
+        <input type="password" name="password" id="password" required minlength="6"
+          class="block w-full pl-10 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm"
+          placeholder="Min. 6 characters">
+      </div>
+    </div>
+
+    <button type="submit"
+      class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-slate-950 bg-emerald-500 hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all">
+      Sign Up
+    </button>
+  </form>
+
+  <div class="mt-6 text-center text-sm">
+    <span class="text-slate-400">Already have an account?</span>
+    <a href="/login" class="font-semibold text-emerald-400 hover:text-emerald-300 ml-1 transition">Sign In here</a>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

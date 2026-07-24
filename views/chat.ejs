@@ -1,0 +1,202 @@
+<%- include('partials/header') %>
+
+<div class="mb-6">
+  <a href="/dashboard" class="text-xs text-slate-400 hover:text-emerald-400 transition flex items-center space-x-1 mb-2">
+    <i class="fa-solid fa-arrow-left"></i>
+    <span>Back to Dashboard</span>
+  </a>
+  <h1 class="text-3xl font-extrabold text-white tracking-tight">Apex Secure Chat</h1>
+  <p class="text-xs text-slate-400 mt-1">End-to-end secure, private chat line with your gym contact.</p>
+</div>
+
+<div class="max-w-4xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[600px]">
+  
+  <!-- Chat Room Header -->
+  <div class="bg-slate-950 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="h-10 w-10 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center font-black">
+        <%= otherUser.full_name.charAt(0) %>
+      </div>
+      <div>
+        <h2 class="text-base font-extrabold text-white"><%= otherUser.full_name %></h2>
+        <span class="text-xs text-slate-500 capitalize"><%= otherUser.role %> &bull; Active Connection</span>
+      </div>
+    </div>
+    <div class="flex items-center space-x-2 text-xs text-slate-400 bg-slate-900 border border-slate-800/80 px-3 py-1.5 rounded-full">
+      <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span class="font-semibold text-[11px] uppercase tracking-wider text-slate-300">Auto-Sync Active</span>
+    </div>
+  </div>
+
+  <!-- Messages List -->
+  <div id="chat-messages" class="flex-grow overflow-y-auto p-6 space-y-4 bg-slate-950/20">
+    <div id="loading-spinner" class="flex flex-col items-center justify-center py-20 text-slate-500 space-y-2">
+      <i class="fa-solid fa-circle-notch animate-spin text-3xl text-emerald-500"></i>
+      <span class="text-xs">Loading secure message history...</span>
+    </div>
+  </div>
+
+  <!-- Chat Input Form -->
+  <div class="bg-slate-950 border-t border-slate-800 p-4">
+    <form id="chat-form" class="flex items-center space-x-3">
+      <input type="text" id="message-input" autocomplete="off" required placeholder="Type your secure message here..."
+        class="flex-grow bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+      
+      <button type="submit" id="send-button"
+        class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold p-3.5 rounded-xl transition shadow-md flex items-center justify-center">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const otherUserId = "<%= otherUser.id %>";
+  const currentUserId = "<%= user.id %>";
+  const messagesContainer = document.getElementById('chat-messages');
+  const chatForm = document.getElementById('chat-form');
+  const messageInput = document.getElementById('message-input');
+  const sendButton = document.getElementById('send-button');
+
+  let messageIds = new Set();
+
+  // Scroll to bottom helper
+  function scrollToBottom() {
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  }
+
+  // Format timestamp nicely
+  function formatTime(timestampStr) {
+    if (!timestampStr) return '';
+    try {
+      // timestampStr is: YYYY-MM-DD HH:MM:SS
+      const parts = timestampStr.split(' ');
+      const timeParts = parts[1].split(':');
+      const hours = parseInt(timeParts[0]);
+      const minutes = timeParts[1];
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const displayHours = hours % 12 || 12;
+      return `${displayHours}:${minutes} ${ampm}`;
+    } catch (e) {
+      return timestampStr;
+    }
+  }
+
+  // Fetch and render messages
+  function loadMessages(isInitial = false) {
+    fetch(`/api/chat/${otherUserId}/messages`)
+      .then(res => res.json())
+      .then(data => {
+        // Remove loading spinner if present
+        const spinner = document.getElementById('loading-spinner');
+        if (spinner) {
+          spinner.remove();
+        }
+
+        if (data.messages && data.messages.length > 0) {
+          let hasNewMessage = false;
+
+          data.messages.forEach(msg => {
+            if (!messageIds.has(msg.id)) {
+              messageIds.add(msg.id);
+              hasNewMessage = true;
+
+              const isMe = String(msg.sender_id) === String(currentUserId);
+              
+              const msgBubble = document.createElement('div');
+              msgBubble.className = `flex ${isMe ? 'justify-end' : 'justify-start'} w-full animate-fade-in`;
+
+              const innerWrapper = document.createElement('div');
+              innerWrapper.className = `max-w-[70%] rounded-2xl px-4 py-2.5 shadow-md flex flex-col ${
+                isMe 
+                  ? 'bg-emerald-500 text-slate-950 rounded-tr-none' 
+                  : 'bg-slate-800 text-slate-100 rounded-tl-none border border-slate-700/50'
+              }`;
+
+              const textSpan = document.createElement('span');
+              textSpan.className = 'text-sm font-medium leading-relaxed break-words';
+              textSpan.textContent = msg.message;
+
+              const timeSpan = document.createElement('span');
+              timeSpan.className = `text-[9px] mt-1 self-end ${
+                isMe ? 'text-slate-800 font-semibold' : 'text-slate-400 font-medium'
+              }`;
+              timeSpan.textContent = formatTime(msg.timestamp);
+
+              innerWrapper.appendChild(textSpan);
+              innerWrapper.appendChild(timeSpan);
+              msgBubble.appendChild(innerWrapper);
+              messagesContainer.appendChild(msgBubble);
+            }
+          });
+
+          if (hasNewMessage) {
+            scrollToBottom();
+          }
+        } else if (isInitial) {
+          // If message history is completely empty
+          messagesContainer.innerHTML = `
+            <div id="empty-chat-placeholder" class="flex flex-col items-center justify-center py-20 text-slate-500 text-center">
+              <div class="text-4xl text-slate-700 mb-3"><i class="fa-solid fa-comments"></i></div>
+              <p class="font-bold text-sm text-slate-400">Secure Line Open</p>
+              <p class="text-xs text-slate-500 mt-1 max-w-xs">Send a message to start chatting with your fitness buddy securely.</p>
+            </div>
+          `;
+        }
+      })
+      .catch(err => {
+        console.error('Error fetching chat messages:', err);
+      });
+  }
+
+  // Handle send message form submission
+  chatForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const text = messageInput.value.trim();
+    if (text === '') return;
+
+    // Clear input immediately to feel faster
+    messageInput.value = '';
+
+    // Disable send button temporarily
+    sendButton.disabled = true;
+
+    // Remove empty chat placeholder if it exists
+    const placeholder = document.getElementById('empty-chat-placeholder');
+    if (placeholder) {
+      placeholder.remove();
+    }
+
+    fetch(`/api/chat/${otherUserId}/send`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message: text })
+    })
+    .then(res => res.json())
+    .then(data => {
+      sendButton.disabled = false;
+      if (data.success) {
+        // Instantly reload messages
+        loadMessages();
+      } else {
+        alert('Error sending message: ' + (data.error || 'Unknown error'));
+      }
+    })
+    .catch(err => {
+      sendButton.disabled = false;
+      console.error('Error sending chat message:', err);
+    });
+  });
+
+  // Initial load
+  loadMessages(true);
+
+  // Poll for new messages every 3 seconds
+  setInterval(() => {
+    loadMessages(false);
+  }, 3000);
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,201 @@
+<%- include('partials/header') %>
+
+<!-- Dashboard Heading -->
+<div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0 bg-slate-900 p-6 rounded-2xl border border-slate-800">
+  <div>
+    <h1 class="text-3xl font-extrabold text-white tracking-tight">Trainer Command Center</h1>
+    <p class="text-sm text-slate-400 mt-1">Manage your coaching clients, construct training & nutrition regimens, and interact securely.</p>
+  </div>
+  <div class="flex items-center space-x-3">
+    <div class="text-right text-xs">
+      <p class="text-slate-400">Logged in as</p>
+      <p class="font-bold text-emerald-400"><%= user.full_name %></p>
+    </div>
+    <div class="h-10 w-10 bg-emerald-500 rounded-full flex items-center justify-center text-slate-950 font-bold text-lg">
+      <%= user.full_name.charAt(0) %>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+  <!-- Left Side: Add Client Search & Requests Management -->
+  <div class="space-y-8 lg:col-span-1">
+    
+    <!-- Add Client Section -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <div class="flex items-center space-x-2.5 mb-4">
+        <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-400">
+          <i class="fa-solid fa-user-plus text-lg"></i>
+        </div>
+        <h2 class="text-xl font-bold text-white">Add New Client</h2>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">Enter your client's exact registration username to send them an invitation to link accounts.</p>
+      
+      <form action="/trainer/add-client" method="POST" class="space-y-3">
+        <div>
+          <label for="client_username" class="sr-only">Client Username</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 text-sm">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="text" name="client_username" id="client_username" required
+              class="block w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"
+              placeholder="Enter client username (e.g. client1)">
+          </div>
+        </div>
+        <button type="submit"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-4 rounded-lg text-sm transition-all shadow-md">
+          Send Link Request
+        </button>
+      </form>
+    </div>
+
+    <!-- Pending / Declined Invitations -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <div class="flex items-center space-x-2.5 mb-4">
+        <div class="p-2 bg-amber-500/10 rounded-lg text-amber-400">
+          <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+        </div>
+        <h2 class="text-xl font-bold text-white">Sent Invitations</h2>
+      </div>
+
+      <!-- Pending List -->
+      <div class="space-y-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Acceptance (<%= pendingClients.length %>)</h3>
+        <% if (pendingClients.length === 0) { %>
+          <p class="text-xs text-slate-500 italic py-2">No pending invitations.</p>
+        <% } else { %>
+          <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <% pendingClients.forEach(client => { %>
+              <div class="flex items-center justify-between p-3 bg-slate-950 rounded-lg border border-slate-800">
+                <div>
+                  <p class="text-sm font-semibold text-slate-200"><%= client.full_name %></p>
+                  <p class="text-[11px] text-slate-500">@<%= client.username %></p>
+                </div>
+                <form action="/trainer/cancel-request" method="POST">
+                  <input type="hidden" name="client_id" value="<%= client.id %>">
+                  <button type="submit" title="Cancel Request"
+                    class="text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 px-2.5 py-1.5 rounded transition">
+                    Cancel
+                  </button>
+                </form>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Declined List -->
+      <div class="mt-6 space-y-4 pt-4 border-t border-slate-800">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Declined (<%= declinedClients.length %>)</h3>
+        <% if (declinedClients.length === 0) { %>
+          <p class="text-xs text-slate-500 italic py-2">No declined invitations.</p>
+        <% } else { %>
+          <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <% declinedClients.forEach(client => { %>
+              <div class="flex items-center justify-between p-3 bg-slate-950 rounded-lg border border-slate-800">
+                <div>
+                  <p class="text-sm font-semibold text-slate-400 line-through"><%= client.full_name %></p>
+                  <p class="text-[11px] text-slate-500">@<%= client.username %></p>
+                </div>
+                <form action="/trainer/add-client" method="POST" class="inline">
+                  <input type="hidden" name="client_username" value="<%= client.username %>">
+                  <button type="submit" title="Retry Invitation"
+                    class="text-xs text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 px-2.5 py-1.5 rounded transition">
+                    Re-invite
+                  </button>
+                </form>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Active Connected Clients -->
+  <div class="lg:col-span-2">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl h-full">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center space-x-2.5">
+          <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-400">
+            <i class="fa-solid fa-users text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-xl font-bold text-white">Active Coaching Clients</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Manage workouts, diets, and secure chat rooms for each athlete.</p>
+          </div>
+        </div>
+        <span class="bg-slate-800 text-slate-300 text-xs px-3 py-1 rounded-full font-bold">
+          Total: <%= activeClients.length %>
+        </span>
+      </div>
+
+      <% if (activeClients.length === 0) { %>
+        <div class="flex flex-col items-center justify-center py-16 border-2 border-dashed border-slate-800 rounded-xl">
+          <div class="text-slate-600 text-5xl mb-4">
+            <i class="fa-solid fa-people-arrows"></i>
+          </div>
+          <p class="text-slate-400 font-medium">No active coaching clients linked yet.</p>
+          <p class="text-xs text-slate-500 mt-1 max-w-sm text-center">Add clients by search username in the sidebar. Once they accept, they will appear here!</p>
+        </div>
+      <% } else { %>
+        <div class="space-y-4">
+          <% activeClients.forEach(client => { %>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <!-- Client Name Card -->
+              <div class="flex items-center space-x-3.5">
+                <div class="h-12 w-12 bg-emerald-500/20 text-emerald-400 rounded-xl flex items-center justify-center font-black text-lg">
+                  <%= client.full_name.split(' ').map(n => n.charAt(0)).join('') %>
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-white"><%= client.full_name %></h3>
+                  <div class="flex items-center space-x-2 mt-0.5">
+                    <span class="text-xs text-slate-500">@<%= client.username %></span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                    <span class="text-[10px] text-emerald-400 uppercase font-bold tracking-wider">Connected</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Operations -->
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Workout Charts -->
+                <a href="/trainer/client/<%= client.id %>/workout" 
+                  class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3.5 py-2.5 rounded-lg transition-all flex items-center space-x-1 shadow-md">
+                  <i class="fa-solid fa-dumbbell"></i>
+                  <span>Workout Chart</span>
+                </a>
+
+                <!-- Diet Charts -->
+                <a href="/trainer/client/<%= client.id %>/diet" 
+                  class="bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs px-3.5 py-2.5 rounded-lg transition-all flex items-center space-x-1 shadow-md">
+                  <i class="fa-solid fa-utensils"></i>
+                  <span>Diet Chart</span>
+                </a>
+
+                <!-- Secure Chat -->
+                <a href="/chat/<%= client.id %>" 
+                  class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3.5 py-2.5 rounded-lg transition-all flex items-center space-x-1 shadow-md">
+                  <i class="fa-solid fa-comments"></i>
+                  <span>Chat Room</span>
+                </a>
+
+                <!-- Disconnect Action -->
+                <form action="/trainer/remove-client" method="POST" onsubmit="return confirm('Are you sure you want to disconnect this client? All connection data will be deleted.');" class="inline">
+                  <input type="hidden" name="client_id" value="<%= client.id %>">
+                  <button type="submit" title="Remove Client"
+                    class="bg-slate-800 hover:bg-rose-950 hover:text-rose-400 text-slate-400 p-2.5 rounded-lg transition-all border border-slate-700/50 hover:border-rose-900">
+                    <i class="fa-solid fa-user-slash text-xs"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'ApexGym - Client Management' %></title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome for beautiful icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Custom scrollbars and styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+  
+  <!-- Navigation Header -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center space-x-3">
+          <div class="bg-emerald-500 text-slate-950 p-2 rounded-lg font-black text-xl tracking-wider flex items-center justify-center">
+            <i class="fa-solid fa-dumbbell mr-1"></i> APEX
+          </div>
+          <span class="text-lg font-bold text-slate-100 hidden sm:inline">Gym Portal</span>
+        </div>
+
+        <nav class="flex items-center space-x-4">
+          <% if (typeof user !== 'undefined' && user) { %>
+            <div class="hidden md:flex flex-col items-end mr-2 text-xs">
+              <span class="font-medium text-slate-300"><%= user.full_name %></span>
+              <span class="text-emerald-400 capitalize font-semibold"><%= user.role %></span>
+            </div>
+            
+            <a href="/dashboard" class="text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-2 rounded-md transition flex items-center space-x-1">
+              <i class="fa-solid fa-house"></i>
+              <span>Dashboard</span>
+            </a>
+            
+            <a href="/logout" class="text-sm font-medium bg-rose-600 hover:bg-rose-500 text-white px-3 py-2 rounded-md transition flex items-center space-x-1">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Logout</span>
+            </a>
+          <% } else { %>
+            <a href="/login" class="text-sm font-medium text-slate-300 hover:text-white px-3 py-2 transition">Login</a>
+            <a href="/register" class="text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-md transition">Register</a>
+          <% } %>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash/Notification Alert (dynamic styling) -->
+  <div class="max-w-4xl mx-auto w-full px-4 mt-4">
+    <% if (typeof error_msg !== 'undefined' && error_msg && error_msg.length > 0) { %>
+      <div class="bg-rose-950 border border-rose-800 text-rose-200 px-4 py-3 rounded relative shadow mb-4" role="alert">
+        <strong class="font-bold"><i class="fa-solid fa-circle-exclamation mr-2"></i>Error:</strong>
+        <span class="block sm:inline"><%= error_msg %></span>
+      </div>
+    <% } %>
+    <% if (typeof success_msg !== 'undefined' && success_msg && success_msg.length > 0) { %>
+      <div class="bg-emerald-950 border border-emerald-800 text-emerald-200 px-4 py-3 rounded relative shadow mb-4" role="alert">
+        <strong class="font-bold"><i class="fa-solid fa-circle-check mr-2"></i>Success:</strong>
+        <span class="block sm:inline"><%= success_msg %></span>
+      </div>
+    <% } %>
+  </div>
+
+  <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
